@@ -3,106 +3,243 @@ import Chamber1 from './components/Chamber1';
 import Chamber2 from './components/Chamber2';
 import Chamber3 from './components/Chamber3';
 import Chamber4 from './components/Chamber4';
+import SkullMaster from './components/SkullMaster';
+import VictoryScreen from './components/VictoryScreen';
+
+const CHAMBERS = [
+  { id: 1, name: "The Roman Crypt",      era: "44 BCE",             icon: "⚔️",  color: "from-amber-900/40 to-tomb",   border: "border-amber-700/30",  glow: "rgba(180,120,40,0.3)"  },
+  { id: 2, name: "The Babington Tomb",   era: "1586 CE",            icon: "🪶",  color: "from-red-950/40 to-tomb",     border: "border-red-800/30",    glow: "rgba(139,0,0,0.35)"    },
+  { id: 3, name: "Bletchley Bunker",     era: "1942 CE",            icon: "⚙️",  color: "from-emerald-950/40 to-tomb", border: "border-emerald-800/30",glow: "rgba(57,255,20,0.2)"   },
+  { id: 4, name: "The Silicon Vault",    era: "1977 CE – Present",  icon: "💾",  color: "from-cyan-950/40 to-tomb",    border: "border-cyan-800/30",   glow: "rgba(6,182,212,0.25)"  },
+];
+
+const Particles = () => null;
+
+// Crypt door card
+const ChamberDoor = ({ chamber, isUnlocked, isCompleted, justUnlocked, onClick }) => (
+  <div
+    onClick={onClick}
+    className={`relative group overflow-hidden rounded-2xl border-2 transition-all duration-500 ${
+      isUnlocked
+        ? `${chamber.border} bg-gradient-to-br ${chamber.color} cursor-pointer`
+        : 'border-bone/5 bg-tomb/40 cursor-not-allowed'
+    } ${justUnlocked ? 'door-unlock' : ''}`}
+    style={isUnlocked ? { boxShadow: `0 0 0 1px ${chamber.glow}, 0 8px 32px ${chamber.glow}` } : {}}
+  >
+    {/* Completed ribbon */}
+    {isCompleted && (
+      <div className="absolute top-3 right-3 bg-gold/20 border border-gold/40 text-gold text-[10px] font-mono px-2 py-0.5 rounded-full z-10">
+        ✓ SEALED
+      </div>
+    )}
+
+    {/* Door arch top decoration */}
+    <div className={`h-2 w-full ${isUnlocked ? 'bg-gradient-to-r from-transparent via-gold/30 to-transparent' : 'bg-bone/5'}`} />
+
+    <div className="p-7">
+      {/* Icon + era */}
+      <div className="flex items-center justify-between mb-4">
+        <span className={`text-4xl transition-transform duration-300 ${isUnlocked ? 'group-hover:scale-110' : 'opacity-20 grayscale'}`}>
+          {chamber.icon}
+        </span>
+        <span className={`font-mono text-xs ${isUnlocked ? 'text-bone/40' : 'text-bone/15'}`}>
+          {chamber.era}
+        </span>
+      </div>
+
+      {/* Chamber number */}
+      <p className={`font-mono text-xs uppercase tracking-widest mb-1 ${isUnlocked ? 'text-gold/60' : 'text-bone/15'}`}>
+        Chamber {chamber.id}
+      </p>
+
+      {/* Chamber name */}
+      <h3 className={`text-xl font-serif font-bold mb-5 transition-all duration-300 ${
+        isUnlocked
+          ? 'text-bone group-hover:text-gold'
+          : 'text-bone/20'
+      }`}>
+        {chamber.name}
+      </h3>
+
+      {/* CTA */}
+      <div className={`flex items-center gap-2 text-sm font-mono transition-colors ${
+        isUnlocked ? 'text-bone/40 group-hover:text-gold' : 'text-bone/10'
+      }`}>
+        {isUnlocked ? (
+          <>
+            <span>💀 Enter the Crypt</span>
+            <svg className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            </svg>
+          </>
+        ) : (
+          <span>🔒 Break the previous seal first</span>
+        )}
+      </div>
+    </div>
+
+    {/* Door bottom decoration */}
+    <div className={`h-1 w-full ${isUnlocked ? 'bg-gradient-to-r from-transparent via-gold/20 to-transparent' : 'bg-bone/5'}`} />
+  </div>
+);
 
 function App() {
   const [currentChamber, setCurrentChamber] = useState(0);
   const [maxUnlockedChamber, setMaxUnlockedChamber] = useState(1);
+  const [prevChamber, setPrevChamber] = useState(null);
+  const [justUnlocked, setJustUnlocked] = useState(null);
+  const [chamberKey, setChamberKey] = useState(0);
 
   const handleChamberComplete = (nextChamberId) => {
-    setMaxUnlockedChamber(prev => Math.max(prev, nextChamberId));
-    setCurrentChamber(nextChamberId > 4 ? 0 : nextChamberId);
+    const newMax = Math.max(maxUnlockedChamber, nextChamberId);
+    setMaxUnlockedChamber(newMax);
+    if (nextChamberId <= 4) setJustUnlocked(nextChamberId);
+    setCurrentChamber(nextChamberId);
   };
 
-  const chambers = [
-    { id: 1, name: "The Roman Senate", era: "44 BCE", component: Chamber1 },
-    { id: 2, name: "The Babington Vault", era: "1586 CE", component: Chamber2 },
-    { id: 3, name: "Bletchley Park Hut 8", era: "1942 CE", component: Chamber3 },
-    { id: 4, name: "The Silicon Age", era: "1977 CE - Present", component: Chamber4 },
-  ];
+  const handleRestart = () => {
+    setCurrentChamber(0);
+    setMaxUnlockedChamber(1);
+    setPrevChamber(null);
+    setJustUnlocked(null);
+  };
+
+  const enterChamber = (id) => {
+    setPrevChamber(currentChamber);
+    setCurrentChamber(id);
+    setChamberKey(k => k + 1);
+  };
+
+  const completedCount = maxUnlockedChamber - 1;
+
+  if (currentChamber === 5) return <VictoryScreen onRestart={handleRestart} />;
 
   return (
-    <div className="min-h-screen bg-zinc-900 text-zinc-100 flex flex-col font-sans relative overflow-hidden">
-      {/* Background decorations */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-zinc-700 via-zinc-900 to-black"></div>
-      
-      <header className="relative z-10 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-md p-6 shadow-2xl">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold font-serif tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-500 uppercase glitch-effect" data-text="DCode If U Can">
+    <div className="min-h-screen text-bone flex flex-col font-sans relative overflow-hidden" style={{ backgroundColor: '#0d0d0f' }}>
+
+      {/* Background glow blobs */}
+      <div className="absolute inset-0 pointer-events-none" style={{
+        background: 'radial-gradient(ellipse at 15% 40%, rgba(139,0,0,0.07) 0%, transparent 55%), radial-gradient(ellipse at 85% 20%, rgba(57,255,20,0.04) 0%, transparent 50%), radial-gradient(ellipse at 50% 90%, rgba(201,168,76,0.05) 0%, transparent 55%)'
+      }} />
+
+      {/* Fog layers */}
+      <div className="fog-layer" />
+      <div className="fog-layer fog-layer-2" />
+
+      {/* ── Header ── */}
+      <header className="relative z-10 border-b border-gold/20 backdrop-blur-md px-4 py-3 md:p-5 shadow-2xl" style={{ backgroundColor: 'rgba(19,19,26,0.92)' }}>
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1
+              className="text-lg md:text-3xl font-bold font-serif tracking-widest uppercase glitch-effect truncate"
+              data-text="DCode If U Can"
+              style={{ color: '#c9a84c', textShadow: '0 0 10px rgba(201,168,76,0.5)' }}
+            >
               DCode If U Can
             </h1>
-            <p className="text-zinc-400 mt-1 font-mono text-sm tracking-widest uppercase opacity-80">Chronological Security Audit</p>
+            <p className="text-bone/35 mt-0.5 font-mono text-[10px] md:text-xs tracking-widest uppercase">💀 Cipher Master's Crypt</p>
           </div>
-          <div className="flex gap-4">
-            <div className="bg-zinc-900 border border-zinc-800 px-4 py-2 rounded font-mono text-xs text-zinc-500 shadow-inner flex flex-col items-end">
-              <span className="uppercase text-[10px] text-zinc-600 mb-1">Current Protocol</span>
-              <span className="text-emerald-400">{currentChamber === 0 ? "HUB" : chambers[currentChamber - 1].name}</span>
+
+          {/* Progress pill */}
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <div className="flex items-center gap-1.5">
+              {CHAMBERS.map(c => (
+                <div
+                  key={c.id}
+                  className="w-5 h-5 md:w-6 md:h-6 rounded-full border flex items-center justify-center text-[10px] md:text-xs transition-all duration-500"
+                  style={
+                    c.id < maxUnlockedChamber
+                      ? { borderColor: '#c9a84c', backgroundColor: 'rgba(201,168,76,0.2)', color: '#c9a84c' }
+                      : c.id === maxUnlockedChamber
+                      ? { borderColor: '#39ff14', backgroundColor: 'rgba(57,255,20,0.1)', color: '#39ff14' }
+                      : { borderColor: 'rgba(232,224,208,0.1)', color: 'rgba(232,224,208,0.2)' }
+                  }
+                >
+                  {c.id < maxUnlockedChamber ? '✓' : c.id === maxUnlockedChamber ? '●' : '○'}
+                </div>
+              ))}
             </div>
+            <span className="font-mono text-[9px] md:text-[10px] text-bone/30 uppercase tracking-widest">
+              {completedCount}/4 Seals Broken
+            </span>
           </div>
         </div>
       </header>
 
+      {/* ── Main ── */}
       <main className="flex-1 relative z-10 max-w-6xl w-full mx-auto p-6 flex flex-col">
+
         {currentChamber === 0 ? (
-          <div className="flex-1 flex flex-col justify-center">
-            <div className="mb-12 text-center max-w-2xl mx-auto">
-              <h2 className="text-4xl font-serif mb-4 text-zinc-200">Welcome, Analyst.</h2>
-              <p className="text-zinc-400 leading-relaxed">
-                You are about to embark on a chronological audit of human cryptography. 
-                Progress through four distinct historical eras. Understand the context, unlock the artifact, and decrypt the way forward.
+          <div className="flex-1 flex flex-col justify-center relative animate-hub-in">
+            <Particles />
+
+            {/* Skull + welcome */}
+            <div className="text-center mb-10 relative z-10">
+
+              <div className="flex justify-center mb-4">
+                <SkullMaster state="neutral" customMessage="Can you outsmart the Cipher Master? 💀" />
+              </div>
+              <h2 className="text-3xl md:text-4xl font-serif mb-3" style={{ color: '#e8e0d0', textShadow: '0 0 20px rgba(201,168,76,0.3)' }}>
+                Welcome, Little Codebreaker.
+              </h2>
+              <p className="text-bone/45 leading-relaxed max-w-xl mx-auto text-sm">
+                Four ancient crypts. Four hidden ciphers. Break every seal to prove you can outsmart the Cipher Master himself.
               </p>
+
+              {/* Progress bar */}
+              <div className="mt-6 max-w-xs mx-auto">
+                <div className="flex justify-between text-[10px] font-mono text-bone/30 mb-1">
+                  <span>PROGRESS</span>
+                  <span>{completedCount}/4 CRYPTS</span>
+                </div>
+                <div className="h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'rgba(232,224,208,0.08)' }}>
+                  <div
+                    className="h-full rounded-full transition-all duration-700"
+                    style={{
+                      width: `${(completedCount / 4) * 100}%`,
+                      background: 'linear-gradient(to right, #8b0000, #c9a84c)',
+                      boxShadow: '0 0 8px rgba(201,168,76,0.5)',
+                    }}
+                  />
+                </div>
+              </div>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {chambers.map((chamber, idx) => {
-                const isUnlocked = chamber.id <= maxUnlockedChamber;
-                return (
-                  <div 
-                    key={chamber.id}
-                    className={`relative group overflow-hidden rounded-xl border ${isUnlocked ? 'border-zinc-800 bg-zinc-900/50 cursor-pointer hover:border-emerald-500/50 hover:bg-zinc-800/80 hover:shadow-[0_0_30px_rgba(16,185,129,0.1)]' : 'border-zinc-800/50 bg-zinc-950/50 cursor-not-allowed opacity-60'} p-8 transition-all duration-500`}
-                    onClick={() => isUnlocked && setCurrentChamber(chamber.id)}
-                  >
-                    <div className="absolute top-0 right-0 p-4 font-mono text-xs text-zinc-600 transition-colors">
-                      {chamber.era}
-                    </div>
-                    <h3 className={`text-xl font-serif mb-2 transition-colors ${isUnlocked ? 'text-zinc-300 group-hover:text-white' : 'text-zinc-600'}`}>Chamber {chamber.id}</h3>
-                    <h4 className={`text-2xl font-bold transition-all ${isUnlocked ? 'text-transparent bg-clip-text bg-gradient-to-r from-zinc-100 to-zinc-400 group-hover:from-emerald-400 group-hover:to-cyan-400' : 'text-zinc-700'}`}>
-                      {chamber.name}
-                    </h4>
-                    <div className={`mt-6 flex items-center text-sm font-mono transition-colors ${isUnlocked ? 'text-zinc-500 group-hover:text-emerald-400' : 'text-zinc-800'}`}>
-                      <span>{isUnlocked ? 'Initialize Sequence' : 'LOCKED - Complete previous protocols'}</span>
-                      {isUnlocked ? (
-                        <svg className="w-4 h-4 ml-2 transform group-hover:translate-x-2 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                        </svg>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+
+            {/* Chamber doors grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 relative z-10">
+              {CHAMBERS.map(chamber => (
+                <ChamberDoor
+                  key={chamber.id}
+                  chamber={chamber}
+                  isUnlocked={chamber.id <= maxUnlockedChamber}
+                  isCompleted={chamber.id < maxUnlockedChamber}
+                  justUnlocked={chamber.id === justUnlocked}
+                  onClick={() => chamber.id <= maxUnlockedChamber && enterChamber(chamber.id)}
+                />
+              ))}
             </div>
           </div>
+
         ) : (
           <div className="flex-1 flex flex-col relative h-full">
-            <button 
-              onClick={() => setCurrentChamber(0)}
-              className="absolute -top-4 -left-4 p-4 text-zinc-500 hover:text-emerald-400 transition-colors group flex items-center z-20"
+            <button
+              onClick={() => enterChamber(0)}
+              className="absolute -top-4 -left-4 p-4 transition-colors group flex items-center z-20 font-mono text-sm"
+              style={{ color: 'rgba(232,224,208,0.4)' }}
+              onMouseEnter={e => e.currentTarget.style.color = '#c9a84c'}
+              onMouseLeave={e => e.currentTarget.style.color = 'rgba(232,224,208,0.4)'}
             >
               <svg className="w-5 h-5 mr-2 transform group-hover:-translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
               </svg>
-              <span className="font-mono text-sm">Return to Hub</span>
+              Return to Crypt
             </button>
-            
-            <div className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl mt-8">
-               {currentChamber === 1 && <Chamber1 onComplete={() => handleChamberComplete(2)} />}
-               {currentChamber === 2 && <Chamber2 onComplete={() => handleChamberComplete(3)} />}
-               {currentChamber === 3 && <Chamber3 onComplete={() => handleChamberComplete(4)} />}
-               {currentChamber === 4 && <Chamber4 onComplete={() => handleChamberComplete(5)} />}
+
+            <div className="flex-1 rounded-xl overflow-hidden shadow-2xl mt-8 border animate-slide-in" style={{ backgroundColor: '#13131a', borderColor: 'rgba(201,168,76,0.12)' }}>
+              {currentChamber === 1 && <Chamber1 key={chamberKey} onComplete={() => handleChamberComplete(2)} />}
+              {currentChamber === 2 && <Chamber2 key={chamberKey} onComplete={() => handleChamberComplete(3)} />}
+              {currentChamber === 3 && <Chamber3 key={chamberKey} onComplete={() => handleChamberComplete(4)} />}
+              {currentChamber === 4 && <Chamber4 key={chamberKey} onComplete={() => handleChamberComplete(5)} />}
             </div>
           </div>
         )}
